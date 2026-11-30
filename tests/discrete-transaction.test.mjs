@@ -1,12 +1,17 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { pathToFileURL } from 'node:url';
 import { ml_dsa65 } from '@noble/post-quantum/ml-dsa.js';
 import { ml_kem768 } from '@noble/post-quantum/ml-kem.js';
 import { accountRegistrationExtra, buildSignedTransaction, transactionSigningDigest,
   transactionSigningDigestV2, signingContextForHeight, GENESIS_BLOCK_IDS } from '../src/crypto/discrete-transaction.mjs';
 import { scanPqOutput, transactionInputsHash } from '../src/crypto/discrete-protocol.mjs';
 
-const vectors = JSON.parse(await readFile(new URL('../../discrete/tests/pq/kat_vectors.json', import.meta.url), 'utf8')).vectors;
+// DISCRETE_CORE_DIR points at another core checkout (e.g. a worktree); default ../discrete.
+const coreDir = process.env.DISCRETE_CORE_DIR
+  ? pathToFileURL(process.env.DISCRETE_CORE_DIR.replace(/[\\/]*$/, '/'))
+  : new URL('../../discrete/', import.meta.url);
+const vectors = JSON.parse(await readFile(new URL('tests/pq/kat_vectors.json', coreDir), 'utf8')).vectors;
 const pattern = (length, a, b) => Uint8Array.from({ length }, (_, i) => (i * a + b) & 255);
 const hex = bytes => Buffer.from(bytes).toString('hex');
 const UNSCHEDULED = 0xFFFFFFFF;  // config.transcriptV2Height today
@@ -110,8 +115,12 @@ assert.equal(built.bytes.length > 6000, true);
 // The activation heights in config.ts mirror the node's CryptoNoteConfig.h.
 {
   const config = await readFile(new URL('../src/config.ts', import.meta.url), 'utf8');
-  const node = await readFile(new URL('../../discrete/src/CryptoNoteConfig.h', import.meta.url), 'utf8');
-  const nodeValue = node.match(/PQ_TRANSCRIPT_V2_HEIGHT\s*=\s*([A-Z0-9_]+)/)[1];
-  const expected = nodeValue === 'UINT32_MAX' ? 4294967295 : Number(nodeValue);
-  assert.equal(Number(config.match(/transcriptV2Height:\s*(\d+)/)[1]), expected);
+  const node = await readFile(new URL('src/CryptoNoteConfig.h', coreDir), 'utf8');
+  const nodeHeight = (name) => {
+    const value = node.match(new RegExp(`${name}\\s*=\\s*([A-Z0-9_]+)`))[1];
+    return value === 'UINT32_MAX' ? 4294967295 : Number(value);
+  };
+  const configHeight = (name) => Number(config.match(new RegExp(`${name}:\\s*(\\d+)`))[1]);
+  assert.equal(configHeight('transcriptV2Height'), nodeHeight('PQ_TRANSCRIPT_V2_HEIGHT'));
+  assert.equal(configHeight('transcriptV2HeightTestnet'), nodeHeight('PQ_TRANSCRIPT_V2_HEIGHT_TESTNET'));
 }
