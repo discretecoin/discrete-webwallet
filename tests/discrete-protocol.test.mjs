@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { pathToFileURL } from 'node:url';
 import { chacha20poly1305 } from '@noble/ciphers/chacha.js';
 import { ml_kem768 } from '@noble/post-quantum/ml-kem.js';
 import {
@@ -8,7 +9,11 @@ import {
   transactionInputsHash,
 } from '../src/crypto/discrete-protocol.mjs';
 
-const vectors = JSON.parse(await readFile(new URL('../../discrete/tests/pq/kat_vectors.json', import.meta.url), 'utf8')).vectors;
+// DISCRETE_CORE_DIR points at another core checkout (e.g. a worktree); default ../discrete.
+const coreDir = process.env.DISCRETE_CORE_DIR
+  ? pathToFileURL(process.env.DISCRETE_CORE_DIR.replace(/[\\/]*$/, '/'))
+  : new URL('../../discrete/', import.meta.url);
+const vectors = JSON.parse(await readFile(new URL('tests/pq/kat_vectors.json', coreDir), 'utf8')).vectors;
 const toHex = value => Buffer.from(value).toString('hex');
 const pattern = (length, multiplier, addend) => Uint8Array.from({ length }, (_, i) => (i * multiplier + addend) & 255);
 
