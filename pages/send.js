@@ -448,7 +448,10 @@ define(["require", "exports", "../lib/numbersLab/DestructableView", "../lib/numb
                 if (change > BigInt(0))
                     destinations.push({ viewPublicKey: keys.viewPublicKey, spendPublicKey: keys.spendPublicKey, amount: change });
                 var built = DiscreteRuntime.buildSignedTransaction({ inputs: selected, destinations: destinations, fee: feeAmount,
-                    spendPublicKey: keys.spendPublicKey, spendSecretKey: keys.spendSecretKey });
+                    spendPublicKey: keys.spendPublicKey, spendSecretKey: keys.spendSecretKey,
+                    // wallet.lastHeight is the next block index (tip + 1) once synced: the height
+                    // consensus will judge this transaction at, so it picks the signing transcript.
+                    signing: DiscreteRuntime.signingContextForHeight(wallet.lastHeight, Boolean(config.testnet), config.testnet ? config.transcriptV2HeightTestnet : config.transcriptV2Height) });
                 var raw_1 = Array.prototype.map.call(built.bytes, function (byte) { return ('0' + byte.toString(16)).slice(-2); }).join('');
                 swal({ title: i18n.t('sendPage.confirmTransactionModal.title'), html: i18n.t('sendPage.confirmTransactionModal.content', {
                         amount: Number(amount) / Math.pow(10, config.coinUnitPlaces), fees: Number(feeAmount) / Math.pow(10, config.coinUnitPlaces),

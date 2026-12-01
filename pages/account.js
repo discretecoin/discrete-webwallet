@@ -364,7 +364,10 @@ define(["require", "exports", "../lib/numbersLab/VueAnnotate", "../lib/numbersLa
                     destinations.push({ viewPublicKey: keys.viewPublicKey, spendPublicKey: keys.spendPublicKey, amount: change });
                 var extra = DiscreteRuntime.accountRegistrationExtra(keys.viewPublicKey, keys.spendPublicKey);
                 var built = DiscreteRuntime.buildSignedTransaction({ inputs: selected, destinations: destinations, fee: feeAmount,
-                    extra: extra, spendPublicKey: keys.spendPublicKey, spendSecretKey: keys.spendSecretKey });
+                    extra: extra, spendPublicKey: keys.spendPublicKey, spendSecretKey: keys.spendSecretKey,
+                    // wallet.lastHeight is the next block index (tip + 1) once synced: the height
+                    // consensus will judge this transaction at, so it picks the signing transcript.
+                    signing: DiscreteRuntime.signingContextForHeight(wallet.lastHeight, Boolean(config.testnet), config.testnet ? config.transcriptV2HeightTestnet : config.transcriptV2Height) });
                 var raw_1 = Array.prototype.map.call(built.bytes, function (byte) { return ('0' + byte.toString(16)).slice(-2); }).join('');
                 var self_1 = this;
                 swal({
